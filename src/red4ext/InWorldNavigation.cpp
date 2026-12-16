@@ -16,7 +16,7 @@ RED4ext::Handle<InWorldNavigation> InWorldNavigation::GetInstance() {
   return handle;
 }
 
-void GetInstance_Native(RED4ext::IScriptable* aContext, RED4ext::CStackFrame* aFrame, void* aOut, int64_t a4) {
+void GetInstance_Native(RED4ext::IScriptable* aContext, RED4ext::CStackFrame* aFrame, void* aOut, const RED4ext::rtti::IType* a4) {
     // Skip ParamEnd since there are no input parameters
     aFrame->code++; 
     

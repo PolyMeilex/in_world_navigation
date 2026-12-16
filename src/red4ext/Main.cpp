@@ -12,27 +12,18 @@
 #include <RED4ext/Scripting/Natives/Generated/red/ResourceReferenceScriptToken.hpp>
 #include "InWorldNavigation.hpp"
 
-void UpdateNavPath(
-    RED4ext::game::ui::MinimapContainerController *mmcc, 
-    __int64 updateContext, 
-    unsigned __int8 targetType,
-    RED4ext::ink::WidgetReference *widgetRef
-);
+void UpdateGPSPaths(RED4ext::game::ui::MinimapContainerController *mmcc, __int64 updateContext);
 
-decltype(&UpdateNavPath) UpdateNavPath_Original;
+decltype(&UpdateGPSPaths) UpdateGPSPaths_Original;
 
-void UpdateNavPath(
-    RED4ext::game::ui::MinimapContainerController *mmcc, 
-    __int64 updateContext, 
-    unsigned __int8 targetType,
-    RED4ext::ink::WidgetReference *widgetRef
-) {
-  UpdateNavPath_Original(mmcc, updateContext, targetType, widgetRef);
+void UpdateGPSPaths(RED4ext::game::ui::MinimapContainerController *mmcc, __int64 updateContext) {
+  UpdateGPSPaths_Original(mmcc, updateContext);
 
   auto rtti = RED4ext::CRTTISystem::Get();
   if (mmcc->GetType() == rtti->GetClass("gameuiMinimapContainerController")) {
     auto fnp = InWorldNavigation::GetInstance();
-    auto args = RED4ext::CStackType(rtti->GetType("Int32"), &targetType);
+    int32_t canUpdate = 0;
+    auto args = RED4ext::CStackType(rtti->GetType("Int32"), &canUpdate);
     auto stack = RED4ext::CStack(fnp, &args, 1, nullptr);
     auto update = rtti->GetClass("InWorldNavigation")->GetFunction("Update");
     if (update)
@@ -40,7 +31,7 @@ void UpdateNavPath(
   }
 }
 
-void CastResRefToFxResource(RED4ext::IScriptable *aContext, RED4ext::CStackFrame *aFrame, RED4ext::game::FxResource *aOut, int64_t a4) {
+void CastResRefToFxResource(RED4ext::IScriptable *aContext, RED4ext::CStackFrame *aFrame, RED4ext::game::FxResource *aOut, const RED4ext::rtti::IType *a4) {
   RED4ext::red::ResourceReferenceScriptToken value;
   RED4ext::GetParameter(aFrame, &value);
   aFrame->code++; // skip ParamEnd
@@ -67,7 +58,7 @@ RED4EXT_C_EXPORT void RED4EXT_CALL PostRegisterTypes() {
 }
 
 RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle, RED4ext::v1::EMainReason aReason, const RED4ext::v1::Sdk *aSdk) {
-  auto m_address = RED4ext::UniversalRelocBase::Resolve(3770693656) - reinterpret_cast<uintptr_t>(GetModuleHandle(nullptr));
+  auto m_address = RED4ext::UniversalRelocBase::Resolve(1661347149) - reinterpret_cast<uintptr_t>(GetModuleHandle(nullptr));
 
   switch (aReason) {
   case RED4ext::v1::EMainReason::Load: {
@@ -81,7 +72,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle, RED4e
     aSdk->scripts->Add(aHandle, L"packed.reds");
     aSdk->scripts->Add(aHandle, L"module.reds");
 
-    while (!aSdk->hooking->Attach(aHandle, RED4EXT_OFFSET_TO_ADDR(m_address), reinterpret_cast<void*>(&UpdateNavPath), reinterpret_cast<void**>(&UpdateNavPath_Original))) {}
+    while (!aSdk->hooking->Attach(aHandle, RED4EXT_OFFSET_TO_ADDR(m_address), reinterpret_cast<void*>(&UpdateGPSPaths), reinterpret_cast<void**>(&UpdateGPSPaths_Original))) {}
 
     break;
   }
